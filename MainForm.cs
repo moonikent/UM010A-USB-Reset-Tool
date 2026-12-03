@@ -37,7 +37,8 @@ public sealed class MainForm : Form
 
     // Tab 2: AlcorMP Firmware Flasher Helper
     private readonly Label _lblAlcorMatch = new();
-    private readonly TextBox _txtAlcorFolder = new();
+    private readonly ComboBox _cboAlcorPackage = new();
+    private readonly ComboBox _cboAlcorProfile = new();
     private readonly Button _btnBrowseAlcor = new();
     private readonly Button _btnUseBundled = new();
     private readonly Label _lblAlcorStatus = new();
@@ -51,13 +52,14 @@ public sealed class MainForm : Form
 
     private List<UsbDeviceInfo> _devices = new();
     private UsbDeviceInfo? _selectedDevice;
+    private List<AlcorMpFolderInfo> _alcorPackages = new();
     private AlcorMpFolderInfo? _alcorFolderInfo;
 
     public MainForm()
     {
         Text = "UM010A (P/N KC99Y_A00) — Phần mềm Gỡ Write-Protect & Cài đặt lại USB";
-        Size = new Size(920, 770);
-        MinimumSize = new Size(860, 720);
+        Size = new Size(940, 810);
+        MinimumSize = new Size(880, 760);
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 9.5f);
         BackColor = Color.FromArgb(245, 247, 250);
@@ -212,7 +214,7 @@ public sealed class MainForm : Form
 
         // 4. Action Tabs
         _tabs.Dock = DockStyle.Top;
-        _tabs.Height = 250;
+        _tabs.Height = 290;
         _tabs.Font = new Font("Segoe UI", 9.5f);
 
         var tabFormat = new TabPage("1. Gỡ khóa Windows & Format USB") { BackColor = Color.White, Padding = new Padding(14) };
@@ -330,14 +332,14 @@ public sealed class MainForm : Form
     private void BuildTabAlcor(TabPage tab)
     {
         _lblAlcorMatch.Location = new Point(14, 8);
-        _lblAlcorMatch.Size = new Size(840, 38);
+        _lblAlcorMatch.Size = new Size(860, 38);
         _lblAlcorMatch.ForeColor = Color.FromArgb(15, 23, 42);
         _lblAlcorMatch.Font = new Font("Segoe UI Semibold", 9.2f);
-        _lblAlcorMatch.Text = "Đã tích hợp sẵn ALCOR U2 MP v21.12.02.00 (6989SN-GTC/GTD /GTE/TA) — sẵn sàng nạp lại firmware mở khóa Write-Protect!";
+        _lblAlcorMatch.Text = "Đã tích hợp sẵn ALCOR U2 MP v21.12.02.00 & v20.09.16.00 (6989SN-GTC/GTD/GTE/TA) kèm cấu hình sửa lỗi 40A03!";
 
         _btnCopyChipInfo.Text = "Copy mã Chip + Flash ID";
-        _btnCopyChipInfo.Size = new Size(215, 32);
-        _btnCopyChipInfo.Location = new Point(14, 50);
+        _btnCopyChipInfo.Size = new Size(210, 30);
+        _btnCopyChipInfo.Location = new Point(14, 48);
         _btnCopyChipInfo.BackColor = Color.FromArgb(37, 99, 235);
         _btnCopyChipInfo.ForeColor = Color.White;
         _btnCopyChipInfo.Font = new Font("Segoe UI Semibold", 9f);
@@ -347,49 +349,62 @@ public sealed class MainForm : Form
         _btnCopyChipInfo.Click += async (_, _) => await CopyChipAndFlashIdAsync();
 
         _btnOpenUsbDev.Text = "Tải bản AlcorMP khác (usbdev.ru)";
-        _btnOpenUsbDev.Size = new Size(235, 32);
-        _btnOpenUsbDev.Location = new Point(242, 50);
+        _btnOpenUsbDev.Size = new Size(235, 30);
+        _btnOpenUsbDev.Location = new Point(234, 48);
         _btnOpenUsbDev.BackColor = Color.FromArgb(241, 245, 249);
         _btnOpenUsbDev.ForeColor = Color.FromArgb(30, 41, 59);
         _btnOpenUsbDev.FlatStyle = FlatStyle.Flat;
         _btnOpenUsbDev.Cursor = Cursors.Hand;
         _btnOpenUsbDev.Click += (_, _) => AlcorMpIntegratorService.OpenUrl(AlcorMpIntegratorService.UsbDevAlcorMpUrl);
 
-        _btnUseBundled.Text = "Dùng bản tích hợp sẵn";
-        _btnUseBundled.Size = new Size(175, 32);
-        _btnUseBundled.Location = new Point(490, 50);
+        _btnUseBundled.Text = "Nạp lại gói tích hợp";
+        _btnUseBundled.Size = new Size(165, 30);
+        _btnUseBundled.Location = new Point(479, 48);
         _btnUseBundled.BackColor = Color.FromArgb(241, 245, 249);
         _btnUseBundled.ForeColor = Color.FromArgb(30, 41, 59);
         _btnUseBundled.FlatStyle = FlatStyle.Flat;
         _btnUseBundled.Cursor = Cursors.Hand;
         _btnUseBundled.Click += (_, _) => AutoDetectSiblingAlcorFolder();
 
-        var lblFolder = new Label { Text = "Gói AlcorMP đang dùng:", Location = new Point(14, 94), AutoSize = true };
-        _txtAlcorFolder.Location = new Point(175, 91);
-        _txtAlcorFolder.Size = new Size(515, 26);
-        _txtAlcorFolder.ReadOnly = true;
-        _txtAlcorFolder.PlaceholderText = "Tự động nạp bản ALCOR U2 MP tích hợp sẵn...";
+        var lblFolder = new Label { Text = "Phiên bản AlcorMP:", Location = new Point(14, 90), AutoSize = true };
+        _cboAlcorPackage.DropDownStyle = ComboBoxStyle.DropDownList;
+        _cboAlcorPackage.Location = new Point(175, 86);
+        _cboAlcorPackage.Size = new Size(530, 28);
+        _cboAlcorPackage.SelectedIndexChanged += (_, _) => OnAlcorPackageSelected();
 
         _btnBrowseAlcor.Text = "Chọn bản khác...";
         _btnBrowseAlcor.Size = new Size(140, 28);
-        _btnBrowseAlcor.Location = new Point(700, 90);
+        _btnBrowseAlcor.Location = new Point(715, 86);
         _btnBrowseAlcor.FlatStyle = FlatStyle.Flat;
         _btnBrowseAlcor.Cursor = Cursors.Hand;
         _btnBrowseAlcor.Click += (_, _) => BrowseAlcorFolder();
 
-        _lblAlcorStatus.Location = new Point(175, 120);
-        _lblAlcorStatus.Size = new Size(665, 20);
+        var lblProfile = new Label { Text = "Cấu hình nạp (Fix 40A03):", Location = new Point(14, 124), AutoSize = true };
+        _cboAlcorProfile.DropDownStyle = ComboBoxStyle.DropDownList;
+        _cboAlcorProfile.Location = new Point(175, 120);
+        _cboAlcorProfile.Size = new Size(680, 28);
+        _cboAlcorProfile.Items.AddRange(new object[]
+        {
+            AlcorMpIntegratorService.DescribeProfile(AlcorMpFlashProfile.Fix40A03_FastScanSpeed),
+            AlcorMpIntegratorService.DescribeProfile(AlcorMpFlashProfile.Fix40A03_FullScanSpeed),
+            AlcorMpIntegratorService.DescribeProfile(AlcorMpFlashProfile.Fix40A03_HighLevelMPed),
+            AlcorMpIntegratorService.DescribeProfile(AlcorMpFlashProfile.DefaultSafe)
+        });
+        _cboAlcorProfile.SelectedIndex = 0;
+
+        _lblAlcorStatus.Location = new Point(175, 152);
+        _lblAlcorStatus.Size = new Size(680, 20);
         _lblAlcorStatus.ForeColor = Color.FromArgb(100, 116, 139);
         _lblAlcorStatus.Text = "Đang kiểm tra gói AlcorMP tích hợp sẵn...";
 
-        _chkAutoConfigIni.Text = "Tự động sao lưu & cấu hình AlcorMP.ini (tắt WriteProtect, chế độ Removable Disk, VID:058F / PID:6387)";
+        _chkAutoConfigIni.Text = "Tự động áp cấu hình Fix 40A03 + xóa sạch file dư VerifyCat + đặt VID:058F / PID:6387 trước khi chạy";
         _chkAutoConfigIni.Checked = true;
         _chkAutoConfigIni.AutoSize = true;
-        _chkAutoConfigIni.Location = new Point(14, 144);
+        _chkAutoConfigIni.Location = new Point(14, 176);
 
         _btnLaunchAlcor.Text = "Cấu hình & Chạy AlcorMP tích hợp (Admin)";
-        _btnLaunchAlcor.Size = new Size(305, 40);
-        _btnLaunchAlcor.Location = new Point(14, 172);
+        _btnLaunchAlcor.Size = new Size(315, 42);
+        _btnLaunchAlcor.Location = new Point(14, 204);
         _btnLaunchAlcor.BackColor = Color.FromArgb(22, 163, 74);
         _btnLaunchAlcor.ForeColor = Color.White;
         _btnLaunchAlcor.Font = new Font("Segoe UI Semibold", 9.5f);
@@ -400,17 +415,19 @@ public sealed class MainForm : Form
 
         var lblGuide = new Label
         {
-            Text = "Trong AlcorMP: Cắm cổng USB 2.0 -> Setup (Pass để trống) -> Kiểm tra Removable Disk / Tắt Write Protect -> bấm Start -> Chờ báo XANH (OK) -> Rút ra cắm lại -> Quay lại Tab 1 Format.",
-            Location = new Point(332, 172),
-            Size = new Size(520, 44),
+            Text = "Nếu gặp lỗi '40A03: Load firmware code error': hãy chọn cấu hình 'Sửa 40A03 (Khuyên dùng)' hoặc đổi sang bản AlcorMP v20.09.16.00 ngay ở ô trên rồi bấm Start(A).\n" +
+                   "Khi hiện thanh XANH (OK): rút USB cắm lại -> Quét lại USB -> Tab 1 Format.",
+            Location = new Point(342, 202),
+            Size = new Size(515, 48),
             ForeColor = Color.FromArgb(71, 85, 105),
-            Font = new Font("Segoe UI", 8.5f)
+            Font = new Font("Segoe UI", 8.3f)
         };
 
         tab.Controls.AddRange(new Control[]
         {
             _lblAlcorMatch, _btnCopyChipInfo, _btnOpenUsbDev, _btnUseBundled,
-            lblFolder, _txtAlcorFolder, _btnBrowseAlcor, _lblAlcorStatus,
+            lblFolder, _cboAlcorPackage, _btnBrowseAlcor,
+            lblProfile, _cboAlcorProfile, _lblAlcorStatus,
             _chkAutoConfigIni, _btnLaunchAlcor, lblGuide
         });
     }
@@ -584,11 +601,13 @@ public sealed class MainForm : Form
         if (d.IsAlcorController)
         {
             _valController.Text = d.AlcorControllerName;
-            _valFirmware.Text = string.IsNullOrWhiteSpace(d.AlcorFirmwareVersion) ? "N/A" : d.AlcorFirmwareVersion;
+            _valFirmware.Text = d.AlcorFirmwareLoaded
+                ? d.AlcorFirmwareVersion
+                : $"ROM Boot Mode ({d.AlcorFirmwareVersion})";
             _valFlashId.Text = string.IsNullOrWhiteSpace(d.NandFlashIdHex) ? "N/A" : $"{d.NandFlashIdHex} ({d.NandFlashVendor})";
             _lblAlcorMatch.Text =
-                $"Đã nhận diện: {d.AlcorControllerName} | FW: {d.AlcorFirmwareVersion} | NAND: {d.NandFlashIdHex} ({d.NandFlashVendor})\n" +
-                $"Gói ALCOR U2 MP v21.12.02.00 (6989SN-GTC/GTD/GTE/TA) đã được tích hợp sẵn — chỉ cần bấm nút màu xanh bên dưới để chạy!";
+                $"Đã nhận diện: {d.AlcorControllerName} | {(d.AlcorFirmwareLoaded ? $"FW: {d.AlcorFirmwareVersion}" : "Chưa có FW (ROM Boot Mode)")} | NAND: {d.NandFlashIdHex}\n" +
+                $"Đã tích hợp ALCOR U2 MP v21.12.02.00 & v20.09.16.00 kèm cấu hình sửa lỗi 40A03!";
         }
         else
         {
@@ -613,6 +632,14 @@ public sealed class MainForm : Form
             _lblLockBanner.Text = $"⚠ PHÁT HIỆN KHÓA CỨNG FIRMWARE (SCSI WP=1) — {d.AlcorControllerName}. Cần nạp lại Firmware bằng AlcorMP (Tab 2) để bỏ Write-Protect!";
             _valWpLayers.ForeColor = Color.FromArgb(185, 28, 28);
             _tabs.SelectedIndex = 1; // Highlight Tab 2 automatically
+        }
+        else if (d.IsRomBootMode)
+        {
+            _lblLockBanner.BackColor = Color.FromArgb(254, 243, 199);
+            _lblLockBanner.ForeColor = Color.FromArgb(146, 64, 14);
+            _lblLockBanner.Text = $"⚠ USB đang ở ROM Bootloader (VID:{d.UsbVid} PID:{d.UsbPid}, WP=0) — Đã xóa khóa cũ, cần nạp Firmware ở Tab 2 (chọn cấu hình Sửa 40A03)!";
+            _valWpLayers.ForeColor = Color.FromArgb(180, 83, 9);
+            _tabs.SelectedIndex = 1;
         }
         else if (d.WindowsIoWritable == false || d.RegistryWriteProtect == true)
         {
@@ -714,19 +741,31 @@ public sealed class MainForm : Form
     {
         try
         {
-            var bundled = AlcorMpIntegratorService.FindBundledPackage();
-            if (bundled != null && bundled.IsValid)
+            _alcorPackages = AlcorMpIntegratorService.FindBundledPackages();
+            _cboAlcorPackage.Items.Clear();
+            foreach (var pkg in _alcorPackages)
+                _cboAlcorPackage.Items.Add(pkg.DisplayName);
+
+            if (_alcorPackages.Count > 0)
             {
-                ApplyAlcorFolderInfo(bundled);
+                // Prefer v20.09.16.00 first if available (stable ECC=8 for 20nm MLC), else first item
+                int prefIdx = _alcorPackages.FindIndex(p => p.Version.StartsWith("20.09", StringComparison.Ordinal));
+                _cboAlcorPackage.SelectedIndex = prefIdx >= 0 ? prefIdx : 0;
                 return;
             }
         }
         catch { }
 
         _alcorFolderInfo = null;
-        _txtAlcorFolder.Text = string.Empty;
         _lblAlcorStatus.ForeColor = Color.FromArgb(180, 83, 9);
         _lblAlcorStatus.Text = "Không tìm thấy gói AlcorMP tích hợp sẵn. Hãy bấm 'Chọn bản khác...' để trỏ thư mục AlcorMP.";
+    }
+
+    private void OnAlcorPackageSelected()
+    {
+        int idx = _cboAlcorPackage.SelectedIndex;
+        if (idx >= 0 && idx < _alcorPackages.Count)
+            ApplyAlcorFolderInfo(_alcorPackages[idx]);
     }
 
     private void BrowseAlcorFolder()
@@ -739,14 +778,22 @@ public sealed class MainForm : Form
         if (dlg.ShowDialog() == DialogResult.OK)
         {
             var info = AlcorMpIntegratorService.InspectFolder(dlg.SelectedPath, isBundled: false);
-            ApplyAlcorFolderInfo(info);
+            if (info.IsValid)
+            {
+                _alcorPackages.Add(info);
+                _cboAlcorPackage.Items.Add(info.DisplayName);
+                _cboAlcorPackage.SelectedIndex = _cboAlcorPackage.Items.Count - 1;
+            }
+            else
+            {
+                ApplyAlcorFolderInfo(info);
+            }
         }
     }
 
     private void ApplyAlcorFolderInfo(AlcorMpFolderInfo info)
     {
         _alcorFolderInfo = info;
-        _txtAlcorFolder.Text = info.FolderPath;
         if (info.IsValid)
         {
             _lblAlcorStatus.ForeColor = Color.FromArgb(21, 128, 61);
@@ -763,16 +810,24 @@ public sealed class MainForm : Form
         }
     }
 
+    private AlcorMpFlashProfile GetSelectedProfile() => _cboAlcorProfile.SelectedIndex switch
+    {
+        0 => AlcorMpFlashProfile.Fix40A03_FastScanSpeed,
+        1 => AlcorMpFlashProfile.Fix40A03_FullScanSpeed,
+        2 => AlcorMpFlashProfile.Fix40A03_HighLevelMPed,
+        _ => AlcorMpFlashProfile.DefaultSafe
+    };
+
     private void LaunchAlcorMp()
     {
         if (_alcorFolderInfo == null || !_alcorFolderInfo.IsValid)
         {
-            MessageBox.Show("Vui lòng tải, giải nén ALCOR U2 MP và bấm 'Chọn thư mục...' trước.", "Chưa chọn AlcorMP", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Vui lòng chọn phiên bản AlcorMP hoặc bấm 'Chọn bản khác...' trước.", "Chưa chọn AlcorMP", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         if (_chkAutoConfigIni.Checked)
-            AlcorMpIntegratorService.ApplyRecommendedIniConfig(_alcorFolderInfo, _selectedDevice, AppendLog);
+            AlcorMpIntegratorService.ApplyRecommendedIniConfig(_alcorFolderInfo, _selectedDevice, GetSelectedProfile(), AppendLog);
 
         AlcorMpIntegratorService.LaunchAlcorMpAsAdmin(_alcorFolderInfo, AppendLog);
     }

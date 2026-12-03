@@ -11,9 +11,11 @@ Phần mềm desktop Windows (.NET 8 WinForms) dành riêng cho việc kiểm tr
 2. **Tab 1 — Gỡ khóa Windows & Format USB:**
    - Gỡ khóa Registry + chạy `DiskPart` (`attributes disk clear readonly`, `clean`, tạo phân vùng mới, format `FAT32`/`exFAT`/`NTFS` và gán lại ổ `D:\`).
    - Có **lớp bảo vệ an toàn**: chỉ cho phép thao tác trên thiết bị `InterfaceType = USB`, chặn tuyệt đối ổ cứng hệ thống (`C:\` / NVMe / SATA).
-3. **Tab 2 — Tích hợp sẵn ALCOR U2 MP v21.12.02.00 (Mở khóa cứng `WP=1`):**
-   - Phần mềm đã **tích hợp sẵn bộ `ALCOR_U2_MP_v21.12.02.00`** (`6989SN-GTC/GTD /GTE/TA`) trong thư mục `AlcorMP\` đi kèm bản build — không cần tải hay chọn thư mục thủ công.
-   - Tự động sao lưu `AlcorMP.ini` ra `%LocalAppData%\UM010A-USB-Reset-Tool\Backups\` (không tạo file `.bak` bên trong thư mục `AlcorMP` để tránh lỗi kiểm tra toàn vẹn `VerifyCat.exe`), áp cấu hình chuẩn (`WriteProtect=0`, `SWWriteProtect=0`, `UFDMode=1`, `CDROMEnable=0`, `VID=058F`, `PID=6387`) và khởi chạy `AlcorMP.exe` quyền Administrator chỉ với 1 nút bấm.
+3. **Tab 2 — Tích hợp sẵn ALCOR U2 MP v21.12.02.00 & v20.09.16.00 (Mở khóa cứng `WP=1` & Sửa lỗi `40A03`):**
+   - Phần mềm đã **tích hợp sẵn 2 phiên bản `ALCOR_U2_MP_v20.09.16.00` và `ALCOR_U2_MP_v21.12.02.00`** (`6989SN-GTC/GTD/GTE/TA`) trong thư mục `AlcorMP\` — có thể chuyển đổi phiên bản ngay trên giao diện.
+   - Bổ sung bộ cấu hình **Sửa lỗi `40A03: Load firmware code error`**: tự động chuyển sang `Speed Optimize` (`MPMode=0`), `Normal Check` (`FlashCase=0`/`CurSelCase=0`), `DefaultEnable33NS=1`, `ECC=8 (AutoECC)`, kèm tùy chọn `Fast Scan2` (~2-4 phút), `Full Scan1` hoặc `High-Level MPed` (~30 giây).
+   - Tự động nhận diện USB khi chuyển sang chế độ **ROM Bootloader (`VID_058F&PID_1234`, `Rev 7.76`)** thông qua cây thiết bị PnP (`CM_Get_Parent`) và giữ đúng `PID=6387` mục tiêu khi nạp firmware.
+   - Tự động sao lưu `AlcorMP.ini` ra `%LocalAppData%\UM010A-USB-Reset-Tool\Backups\` (không tạo file `.bak` bên trong thư mục `AlcorMP` để tránh lỗi kiểm tra toàn vẹn `VerifyCat.exe`).
    - Nút **Copy mã Chip + Flash ID** dùng cơ chế retry + Win32 Clipboard fallback (không còn lỗi `CLIPBRD_E_CANT_OPEN`), kèm hộp thoại copy dự phòng nếu Clipboard hệ thống đang bị khóa.
    - Sau khi `AlcorMP` báo **Xanh (Pass)**, rút USB ra cắm lại → bấm **Quét lại USB** (lúc này `SCSI WP = 0`) → qua **Tab 1** để Format thành USB bình thường.
 

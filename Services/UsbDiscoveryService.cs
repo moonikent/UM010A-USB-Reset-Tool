@@ -1,4 +1,5 @@
 using System.Management;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using UM010AUsbResetTool.Models;
@@ -10,6 +11,44 @@ public static class UsbDiscoveryService
     private static readonly Regex VidPidRegex = new(
         @"VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Locate_DevNodeW(out uint pdnDevInst, string pDeviceID, uint ulFlags);
+
+    [DllImport("cfgmgr32.dll")]
+    private static extern uint CM_Get_Parent(out uint pdnDevInst, uint dnDevInst, uint ulFlags);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Get_Device_IDW(uint dnDevInst, char[] Buffer, uint BufferLen, uint ulFlags);
+
+    private static string? GetParentUsbInstanceId(string pnpDeviceId)
+    {
+        if (string.IsNullOrWhiteSpace(pnpDeviceId)) return null;
+        try
+        {
+            if (CM_Locate_DevNodeW(out uint devInst, pnpDeviceId, 0) != 0)
+                return null;
+
+            // Walk up parent nodes (USBSTOR -> USB\VID_xxxx&PID_xxxx)
+            for (int depth = 0; depth < 3; depth++)
+            {
+                if (CM_Get_Parent(out uint parentInst, devInst, 0) != 0)
+                    break;
+
+                char[] buf = new char[512];
+                if (CM_Get_Device_IDW(parentInst, buf, (uint)buf.Length, 0) == 0)
+                {
+                    int nul = Array.IndexOf(buf, '\0');
+                    string parentId = nul >= 0 ? new string(buf, 0, nul) : new string(buf);
+                    if (VidPidRegex.IsMatch(parentId))
+                        return parentId;
+                }
+                devInst = parentInst;
+            }
+        }
+        catch { }
+        return null;
+    }
 
     public static bool? ReadRegistryWriteProtect()
     {
@@ -71,17 +110,30 @@ public static class UsbDiscoveryService
                 RegistryWriteProtect = regWp
             };
 
-            // Match VID / PID via serial number against USB Mass Storage PnP entries
-            if (!string.IsNullOrWhiteSpace(info.SerialNumber) &&
+            // Primary: walk PnP parent chain (works for both PID_6387 and ROM Boot Mode PID_1234)
+            string? parentUsbId = GetParentUsbInstanceId(info.PnpDeviceId);
+            if (!string.IsNullOrWhiteSpace(parentUsbId))
+            {
+                var m = VidPidRegex.Match(parentUsbId);
+                if (m.Success)
+                {
+                    info.UsbVid = m.Groups[1].Value.ToUpperInvariant();
+                    info.UsbPid = m.Groups[2].Value.ToUpperInvariant();
+                    info.UsbLocation = ReadLocationFromRegistry(parentUsbId);
+                }
+            }
+
+            // Fallback: Match VID / PID via serial number against USB Mass Storage PnP entries
+            if (string.IsNullOrWhiteSpace(info.UsbVid) &&
+                !string.IsNullOrWhiteSpace(info.SerialNumber) &&
                 usbPnpMap.TryGetValue(info.SerialNumber.ToUpperInvariant(), out var pnpMatch))
             {
                 info.UsbVid = pnpMatch.Vid;
                 info.UsbPid = pnpMatch.Pid;
                 info.UsbLocation = pnpMatch.Location;
             }
-            else
+            else if (string.IsNullOrWhiteSpace(info.UsbVid))
             {
-                // Fallback: try extracting serial segment from USBSTOR\...\<serial>&0
                 string? extractedSerial = ExtractSerialFromUsbStor(info.PnpDeviceId);
                 if (!string.IsNullOrWhiteSpace(extractedSerial) &&
                     usbPnpMap.TryGetValue(extractedSerial.ToUpperInvariant(), out var match2))
@@ -115,7 +167,7 @@ public static class UsbDiscoveryService
             list.Add(info);
         }
 
-        // Prioritize D: or VID 058F / PID 6387 first
+        // Prioritize D: or VID 058F / PID 6387 or PID 1234 first
         return list
             .OrderByDescending(d => d.DriveLetter.Equals("D:", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(d => d.IsUM010ATarget)
@@ -168,7 +220,6 @@ public static class UsbDiscoveryService
 
     private static string? ExtractSerialFromUsbStor(string pnpDeviceId)
     {
-        // Example: USBSTOR\DISK&VEN_DELL&PROD_RECOVERY_USB&REV_8.07\MSFTNAKTM1UG08G210312AO2000047&0
         var parts = pnpDeviceId.Split('\\');
         if (parts.Length < 3) return null;
         string last = parts[2];

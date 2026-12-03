@@ -19,9 +19,9 @@ internal static class Program
         {
             AttachConsole(-1);
             var devices = UsbDiscoveryService.ScanUsbDrives();
-            var bundled = AlcorMpIntegratorService.FindBundledPackage();
-            string bundledLine = bundled != null && bundled.IsValid
-                ? $"[ALCORMP TÍCH HỢP] OK — {bundled.ExePath} (v{bundled.Version} | {bundled.SupportedChips})"
+            var bundledList = AlcorMpIntegratorService.FindBundledPackages();
+            string bundledLine = bundledList.Count > 0
+                ? string.Join(Environment.NewLine, bundledList.Select(b => $"[ALCORMP TÍCH HỢP] OK — {b.ExePath} (v{b.Version} | {b.SupportedChips})"))
                 : "[ALCORMP TÍCH HỢP] Không tìm thấy";
 
             string report = (devices.Count == 0

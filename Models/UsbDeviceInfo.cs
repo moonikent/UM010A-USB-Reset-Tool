@@ -32,6 +32,7 @@ public sealed class UsbDeviceInfo
 
     // Alcor Micro Low-Level Hardware Info
     public bool IsAlcorController { get; set; }
+    public bool AlcorFirmwareLoaded { get; set; }
     public ushort AlcorChipId { get; set; }
     public byte AlcorChipRev { get; set; }
     public string AlcorControllerName { get; set; } = string.Empty;
@@ -44,9 +45,13 @@ public sealed class UsbDeviceInfo
 
     public bool IsHardwareFirmwareLocked => ScsiModeSenseWriteProtect == true;
 
+    public bool IsRomBootMode =>
+        UsbVid.Equals("058F", StringComparison.OrdinalIgnoreCase) &&
+        (UsbPid.Equals("1234", StringComparison.OrdinalIgnoreCase) || (IsAlcorController && !AlcorFirmwareLoaded));
+
     public bool IsUM010ATarget =>
         UsbVid.Equals("058F", StringComparison.OrdinalIgnoreCase) &&
-        UsbPid.Equals("6387", StringComparison.OrdinalIgnoreCase);
+        (UsbPid.Equals("6387", StringComparison.OrdinalIgnoreCase) || UsbPid.Equals("1234", StringComparison.OrdinalIgnoreCase));
 
     public string DisplaySize
     {
@@ -92,11 +97,11 @@ public sealed class UsbDeviceInfo
         {
             sb.AppendLine($"Chip điều khiển: {AlcorControllerName}");
             sb.AppendLine($"Mã Chip / Rev: 0x{AlcorChipId:X4} / 0x{AlcorChipRev:X2}");
-            sb.AppendLine($"Firmware hiện tại: {AlcorFirmwareVersion}");
+            sb.AppendLine($"Trạng thái Firmware: {(AlcorFirmwareLoaded ? $"Đã nạp ({AlcorFirmwareVersion})" : $"Chưa nạp / ROM Boot Mode ({AlcorFirmwareVersion})")}");
             sb.AppendLine($"NAND Flash ID: {NandFlashIdHex} ({NandFlashVendor})");
             if (AlcorBadBlocks.HasValue)
                 sb.AppendLine($"Bad Blocks (báo cáo chip): {AlcorBadBlocks.Value}");
-            sb.AppendLine("Công cụ nạp lại khuyến nghị: ALCOR U2 MP (v20.09.16.00 / v21.x / v23.08.07.00)");
+            sb.AppendLine("Công cụ nạp lại khuyến nghị: ALCOR U2 MP (v18.11.22 / v20.09.16 / v21.12.02)");
         }
         else
         {

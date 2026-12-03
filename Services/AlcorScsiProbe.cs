@@ -229,6 +229,7 @@ public static class AlcorScsiProbe
         device.AlcorChipId = chipId;
 
         bool fwLoaded = info9A[0x2B] == 0xAA && info9A[0x2C] != 0;
+        device.AlcorFirmwareLoaded = fwLoaded;
         if (fwLoaded)
         {
             device.AlcorBadBlocks = (chipId == 0x0C0E || chipId == 0xAA06)
@@ -270,7 +271,9 @@ public static class AlcorScsiProbe
                 if (fid.Any(b => b != 0x00 && b != 0xFF))
                 {
                     device.NandFlashIdHex = string.Join(" ", fid.Select(b => b.ToString("X2")));
-                    device.NandFlashVendor = DecodeNandVendor(fid[0]);
+                    device.NandFlashVendor = fwLoaded
+                        ? DecodeNandVendor(fid[0])
+                        : $"{DecodeNandVendor(fid[0])} - ROM Boot Mode";
                     break;
                 }
             }
