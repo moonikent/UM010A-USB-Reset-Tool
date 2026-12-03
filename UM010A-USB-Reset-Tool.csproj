@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>UM010A-USB-Reset-Tool</AssemblyName>
+    <RootNamespace>UM010AUsbResetTool</RootNamespace>
+    <Version>1.1.0</Version>
+    <Authors>UM010A Utility</Authors>
+    <Description>Phần mềm chẩn đoán, gỡ Write-Protect và cài đặt lại USB Mentor Media UM010A (P/N KC99Y_A00) - Tích hợp sẵn ALCOR U2 MP v21.12.02.00</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <!-- Tự động đóng gói bộ ALCOR U2 MP tích hợp sẵn vào thư mục build output -->
+  <ItemGroup>
+    <None Include="AlcorMP\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

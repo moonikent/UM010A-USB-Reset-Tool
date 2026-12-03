@@ -1,0 +1,15 @@
+# .NET build artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.log
+
+# Third-party AlcorMP binary package (~43MB, downloaded separately)
+AlcorMP/
+
+# OS / editor temp files
+.DS_Store
+Thumbs.db
