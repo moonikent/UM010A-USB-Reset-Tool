@@ -2,16 +2,6 @@
 
 Phần mềm desktop Windows (.NET 8 WinForms) dành riêng cho việc kiểm tra, gỡ khóa chống ghi (Write-Protect) và cài đặt/định dạng lại USB **Mentor Media UM010A (P/N KC99Y_A00 — Dell Recovery USB)**.
 
-## Kết quả chẩn đoán thực tế trên USB đang cắm (`D:\`)
-
-- **Ổ đĩa:** `D:\` (`\\.\PhysicalDrive2`, nhãn `WINDOWS`, FAT32, ~7.22 GB)
-- **USB VID / PID:** `058F` / `6387` (`REV_0100`, SCSI Inquiry `Dell Recovery USB 8.07`)
-- **Serial:** `MSFTNAKTM1UG08G210312AO2000047`
-- **Chip điều khiển (đọc trực tiếp qua Alcor SCSI):** `Alcor Micro AU6989SN-GTD / AU6998SN [F700-80]`
-- **Firmware hiện tại:** `FA221100`
-- **NAND Flash ID:** `2C 64 64 3C A5 08` (**Micron Technology**)
-- **Nguyên nhân Write-Protect:** `SCSI MODE SENSE(6)` trả về `WP = 1` (`Byte 2 = 0x80`) — **Khóa cứng ở tầng Firmware của chip Alcor** (do Dell/Mentor Media khóa từ nhà máy cho USB Recovery).
-
 ## Chức năng chính của phần mềm
 
 1. **Chẩn đoán đa tầng tự động (Read-Only SCSI Pass-Through):**
